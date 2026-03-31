@@ -1,0 +1,600 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Trophy, Clock, Play, RotateCcw, Volume2, VolumeX, AlertTriangle } from 'lucide-react';
+
+// --- DỮ LIỆU CÂU HỎI (Vật lí 12 Cánh Diều - Lực từ) ---
+const QUESTIONS = [
+  {
+    id: 1,
+    text: "Công thức tính độ lớn lực từ tác dụng lên đoạn dây dẫn thẳng mang dòng điện đặt trong từ trường đều là gì?",
+    options: [
+      "F = I.B.l.sin(α)",
+      "F = I.B.l.cos(α)",
+      "F = (I.B/l).sin(α)",
+      "F = q.v.B.sin(α)"
+    ],
+    correctIndex: 0
+  },
+  {
+    id: 2,
+    text: "Để xác định chiều của lực từ tác dụng lên đoạn dây dẫn mang dòng điện đặt trong từ trường, ta sử dụng quy tắc nào?",
+    options: [
+      "Quy tắc nắm tay phải",
+      "Quy tắc bàn tay trái",
+      "Quy tắc bàn tay phải",
+      "Quy tắc vặn đinh ốc"
+    ],
+    correctIndex: 1
+  },
+  {
+    id: 3,
+    text: "Góc α trong công thức tính lực từ F = I.B.l.sin(α) là góc hợp bởi:",
+    options: [
+      "Chiều dòng điện và hướng lực từ",
+      "Hướng từ trường và hướng lực từ",
+      "Chiều dòng điện và hướng từ trường",
+      "Chiều dài đoạn dây và tiết diện dây"
+    ],
+    correctIndex: 2
+  },
+  {
+    id: 4,
+    text: "Trong quy tắc bàn tay trái, chiều từ cổ tay đến ngón tay giữa chỉ chiều của đại lượng nào?",
+    options: [
+      "Chiều của lực từ",
+      "Chiều của đường sức từ",
+      "Chiều dòng điện",
+      "Chiều chuyển động của dây"
+    ],
+    correctIndex: 2
+  },
+  {
+    id: 5,
+    text: "Lực từ tác dụng lên đoạn dây dẫn mang dòng điện đạt giá trị cực đại khi đoạn dây được đặt như thế nào?",
+    options: [
+      "Song song với các đường sức từ",
+      "Vuông góc với các đường sức từ",
+      "Hợp với các đường sức từ góc 45 độ",
+      "Hợp với các đường sức từ góc 60 độ"
+    ],
+    correctIndex: 1
+  },
+  {
+    id: 6,
+    text: "Lực từ tác dụng lên đoạn dây dẫn mang dòng điện bằng 0 khi góc α hợp bởi chiều dòng điện và từ trường bằng bao nhiêu?",
+    options: [
+      "α = 0° hoặc 180°",
+      "α = 90°",
+      "α = 45°",
+      "α = 60°"
+    ],
+    correctIndex: 0
+  },
+  {
+    id: 7,
+    text: "Đơn vị đo của cảm ứng từ B trong hệ SI là gì?",
+    options: [
+      "Vôn (V)",
+      "Ampe (A)",
+      "Tesla (T)",
+      "Fara (F)"
+    ],
+    correctIndex: 2
+  },
+  {
+    id: 8,
+    text: "Yếu tố nào sau đây KHÔNG ảnh hưởng đến độ lớn của lực từ tác dụng lên đoạn dây dẫn mang dòng điện?",
+    options: [
+      "Cường độ dòng điện chạy qua dây",
+      "Chiều dài của đoạn dây dẫn",
+      "Độ lớn của cảm ứng từ",
+      "Khối lượng của đoạn dây dẫn"
+    ],
+    correctIndex: 3
+  },
+  {
+    id: 9,
+    text: "Theo quy tắc bàn tay trái, ngón cái choãi ra 90° chỉ chiều của đại lượng nào?",
+    options: [
+      "Chiều của từ trường",
+      "Chiều dòng điện",
+      "Chiều của lực từ",
+      "Chiều chuyển động của nam châm"
+    ],
+    correctIndex: 2
+  },
+  {
+    id: 10,
+    text: "Lực từ tác dụng lên đoạn dây dẫn mang dòng điện có phương như thế nào?",
+    options: [
+      "Song song với đoạn dây dẫn",
+      "Song song với các đường sức từ",
+      "Vuông góc với mặt phẳng chứa đoạn dây và cảm ứng từ",
+      "Vuông góc với chiều dài đoạn dây nhưng song song với cảm ứng từ"
+    ],
+    correctIndex: 2
+  },
+  {
+    id: 11,
+    text: "Nếu tăng cường độ dòng điện chạy qua đoạn dây dẫn lên 2 lần (giữ nguyên các yếu tố khác), độ lớn lực từ sẽ thay đổi như thế nào?",
+    options: [
+      "Giảm 2 lần",
+      "Tăng 2 lần",
+      "Tăng 4 lần",
+      "Không thay đổi"
+    ],
+    correctIndex: 1
+  },
+  {
+    id: 12,
+    text: "Đường sức từ của từ trường đều có đặc điểm gì?",
+    options: [
+      "Là những đường cong khép kín",
+      "Là những đường thẳng song song, cách đều nhau",
+      "Là những vòng tròn đồng tâm",
+      "Là những đường xoắn ốc"
+    ],
+    correctIndex: 1
+  }
+];
+
+const KEYS_A = ['A', 'D', 'Z', 'C'];
+const KEYS_B = ['O', 'P', 'K', 'L'];
+const FREEZE_DURATION = 3000; // 3 giây
+
+// --- COMPONENT NHÂN VẬT CHIBI ---
+const Chibi = ({ team, ropePos }) => {
+  const isA = team === 'A';
+  const color = isA ? '#3b82f6' : '#ef4444'; // blue-500 : red-500
+  const darkColor = isA ? '#1e3a8a' : '#7f1d1d'; // blue-900 : red-900
+  const skin = '#fcd34d'; // Màu da
+  
+  // Xét trạng thái kéo: A đang thắng khi ropePos < 50, B đang thắng khi ropePos > 50
+  const isWinning = isA ? ropePos < 50 : ropePos > 50;
+  
+  // Xoay nhân vật ngả ra sau dùng sức khi đang thắng
+  const rotation = isWinning ? '-15deg' : '0deg';
+  // Đội B sẽ bị lật ngược (scaleX(-1)) để quay mặt vào trong
+  const transform = isA ? `rotate(${rotation})` : `scale(-1, 1) rotate(${rotation})`;
+
+  return (
+    <svg width="70" height="70" viewBox="0 0 70 70" className="drop-shadow-xl transition-transform duration-300 origin-bottom" style={{ transform }}>
+      {/* Chân sau (tì xuống đất) */}
+      <path d="M 30 50 L 15 68 M 40 50 L 32 68" stroke={darkColor} strokeWidth="8" strokeLinecap="round" />
+      {/* Tay sau */}
+      <path d="M 30 38 L 45 42" stroke={skin} strokeWidth="8" strokeLinecap="round" />
+      {/* Thân người */}
+      <rect x="22" y="28" width="24" height="24" rx="8" fill={color} />
+      {/* Đầu */}
+      <circle cx="34" cy="18" r="16" fill={skin} />
+      {/* Khăn cài đầu thể hiện tinh thần */}
+      <rect x="18" y="8" width="32" height="8" fill={darkColor} rx="2" />
+      <path d="M 18 12 L 2 5 L 8 20 Z" fill={darkColor} />
+      {/* Mắt (quyết tâm kéo) */}
+      <path d="M 36 16 L 42 20 M 44 18 L 46 20" stroke="#000" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      {/* Mồ hôi (nếu đang thua hoặc hòa thì vã mồ hôi) */}
+      {!isWinning && <path d="M 22 18 Q 18 24 22 26 Q 26 24 22 18" fill="#93c5fd" />}
+      {/* Tay trước (kéo dây thừng) */}
+      <path d="M 38 35 L 60 38" stroke={skin} strokeWidth="8" strokeLinecap="round" />
+      {/* Đoạn dây thừng cầm trong tay */}
+      <path d="M 55 38 L 70 38" stroke="#d97706" strokeWidth="6" strokeLinecap="round" />
+    </svg>
+  );
+};
+
+export default function App() {
+  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'end'
+  
+  // Trạng thái Đội A
+  const [qIndexA, setQIndexA] = useState(0);
+  const [scoreA, setScoreA] = useState(0);
+  const [isFrozenA, setIsFrozenA] = useState(false);
+  const [finishedA, setFinishedA] = useState(false);
+  const [timeA, setTimeA] = useState(0);
+
+  // Trạng thái Đội B
+  const [qIndexB, setQIndexB] = useState(0);
+  const [scoreB, setScoreB] = useState(0);
+  const [isFrozenB, setIsFrozenB] = useState(false);
+  const [finishedB, setFinishedB] = useState(false);
+  const [timeB, setTimeB] = useState(0);
+
+  // Trạng thái chung
+  const [startTime, setStartTime] = useState(null);
+  const [ropePosition, setRopePosition] = useState(50); // 50 là ở giữa. < 50 nghiêng A, > 50 nghiêng B
+  const [isMuted, setIsMuted] = useState(false);
+  const [winnerInfo, setWinnerInfo] = useState(null);
+
+  const audioRef = useRef(null);
+  const timerARef = useRef(null);
+  const timerBRef = useRef(null);
+
+  // --- ÂM THANH ---
+  useEffect(() => {
+    // Nhạc nền vui nhộn (Royalty free URL)
+    audioRef.current = new Audio('https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=fun-life-112188.mp3');
+    audioRef.current.loop = true;
+    audioRef.current.volume = 0.4;
+  }, []);
+
+  const toggleMute = () => {
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  // --- BẮT ĐẦU GAME ---
+  const startGame = () => {
+    setGameState('playing');
+    setQIndexA(0); setQIndexB(0);
+    setScoreA(0); setScoreB(0);
+    setIsFrozenA(false); setIsFrozenB(false);
+    setFinishedA(false); setFinishedB(false);
+    setRopePosition(50);
+    setStartTime(Date.now());
+    if (audioRef.current && !isMuted) audioRef.current.play().catch(e => console.log("Audio play blocked", e));
+  };
+
+  // --- KẾT THÚC GAME ---
+  useEffect(() => {
+    if (finishedA && finishedB && gameState === 'playing') {
+      setGameState('end');
+      determineWinner();
+    }
+  }, [finishedA, finishedB, gameState]);
+
+  const determineWinner = () => {
+    let winner = "";
+    let reason = "";
+    
+    if (scoreA > scoreB) {
+      winner = "ĐỘI A"; reason = "Điểm số cao hơn";
+    } else if (scoreB > scoreA) {
+      winner = "ĐỘI B"; reason = "Điểm số cao hơn";
+    } else {
+      // Hòa điểm -> xét thời gian
+      if (timeA < timeB) {
+        winner = "ĐỘI A"; reason = `Hòa điểm, nhưng hoàn thành nhanh hơn (${(timeA/1000).toFixed(2)}s < ${(timeB/1000).toFixed(2)}s)`;
+      } else if (timeB < timeA) {
+        winner = "ĐỘI B"; reason = `Hòa điểm, nhưng hoàn thành nhanh hơn (${(timeB/1000).toFixed(2)}s < ${(timeA/1000).toFixed(2)}s)`;
+      } else {
+        winner = "HÒA NHAU"; reason = "Bằng cả điểm số và thời gian!";
+      }
+    }
+    setWinnerInfo({ winner, reason });
+  };
+
+  // --- XỬ LÝ NHẤN PHÍM LÕI ---
+  const handleAnswer = useCallback((team, answerIndex) => {
+    if (gameState !== 'playing') return;
+
+    const now = Date.now();
+
+    if (team === 'A') {
+      if (finishedA || isFrozenA) return;
+      const currentQ = QUESTIONS[qIndexA];
+      const isCorrect = answerIndex === currentQ.correctIndex;
+
+      if (isCorrect) {
+        setScoreA(s => s + 1);
+        setRopePosition(pos => Math.max(0, pos - 15)); // Kéo về phía A
+        
+        // Đóng băng B nếu B đang ở cùng/thấp hơn câu hỏi và chưa bị đóng băng
+        if (qIndexB <= qIndexA && !isFrozenB && !finishedB) {
+          setIsFrozenB(true);
+          clearTimeout(timerBRef.current);
+          timerBRef.current = setTimeout(() => setIsFrozenB(false), FREEZE_DURATION);
+        }
+      } else {
+        setRopePosition(pos => Math.min(100, pos + 5)); // Trả lời sai bị tuột tay một chút
+      }
+
+      // Chuyển câu hoặc hoàn thành
+      if (qIndexA + 1 < QUESTIONS.length) {
+        setQIndexA(q => q + 1);
+      } else {
+        setFinishedA(true);
+        setTimeA(now - startTime);
+      }
+
+    } else if (team === 'B') {
+      if (finishedB || isFrozenB) return;
+      const currentQ = QUESTIONS[qIndexB];
+      const isCorrect = answerIndex === currentQ.correctIndex;
+
+      if (isCorrect) {
+        setScoreB(s => s + 1);
+        setRopePosition(pos => Math.min(100, pos + 15)); // Kéo về phía B
+        
+        // Đóng băng A nếu A đang ở cùng/thấp hơn câu hỏi và chưa bị đóng băng
+        if (qIndexA <= qIndexB && !isFrozenA && !finishedA) {
+          setIsFrozenA(true);
+          clearTimeout(timerARef.current);
+          timerARef.current = setTimeout(() => setIsFrozenA(false), FREEZE_DURATION);
+        }
+      } else {
+        setRopePosition(pos => Math.max(0, pos - 5)); // Trả lời sai bị tuột tay
+      }
+
+      // Chuyển câu hoặc hoàn thành
+      if (qIndexB + 1 < QUESTIONS.length) {
+        setQIndexB(q => q + 1);
+      } else {
+        setFinishedB(true);
+        setTimeB(now - startTime);
+      }
+    }
+  }, [gameState, qIndexA, qIndexB, isFrozenA, isFrozenB, finishedA, finishedB, startTime]);
+
+  // Lắng nghe sự kiện bàn phím
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const key = e.key.toUpperCase();
+      
+      const indexA = KEYS_A.indexOf(key);
+      if (indexA !== -1) {
+        handleAnswer('A', indexA);
+      }
+
+      const indexB = KEYS_B.indexOf(key);
+      if (indexB !== -1) {
+        handleAnswer('B', indexB);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleAnswer]);
+
+
+  // --- GIAO DIỆN ---
+  
+  // 1. MÀN HÌNH BẮT ĐẦU
+  if (gameState === 'start') {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4 text-white font-sans">
+        <h1 className="text-5xl font-bold mb-8 text-yellow-400 drop-shadow-lg uppercase tracking-wider text-center">
+          Kéo Co Kiến Thức
+        </h1>
+        <h2 className="text-2xl mb-8 text-blue-300">Vật Lí 12 - Lực Từ</h2>
+        
+        <div className="bg-slate-800 p-8 rounded-2xl shadow-2xl max-w-4xl w-full flex flex-col md:flex-row gap-8">
+          <div className="flex-1 bg-blue-900/40 p-6 rounded-xl border border-blue-500/30">
+            <h3 className="text-2xl font-bold text-blue-400 mb-4 text-center">ĐỘI A (Trái)</h3>
+            <p className="mb-4 text-slate-300">Sử dụng các phím tương ứng với đáp án:</p>
+            <div className="flex justify-center gap-3">
+              {KEYS_A.map(k => (
+                <kbd key={k} className="bg-blue-600 px-4 py-2 rounded-lg text-xl font-mono shadow-[0_4px_0_rgb(30,58,138)]">{k}</kbd>
+              ))}
+            </div>
+          </div>
+          
+          <div className="flex-1 bg-red-900/40 p-6 rounded-xl border border-red-500/30">
+            <h3 className="text-2xl font-bold text-red-400 mb-4 text-center">ĐỘI B (Phải)</h3>
+            <p className="mb-4 text-slate-300">Sử dụng các phím tương ứng với đáp án:</p>
+            <div className="flex justify-center gap-3">
+              {KEYS_B.map(k => (
+                <kbd key={k} className="bg-red-600 px-4 py-2 rounded-lg text-xl font-mono shadow-[0_4px_0_rgb(153,27,27)]">{k}</kbd>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 text-center text-slate-300 max-w-2xl bg-slate-800 p-6 rounded-xl">
+          <h4 className="font-bold text-yellow-400 mb-2 flex items-center justify-center gap-2">
+            <AlertTriangle size={20} /> LUẬT CHƠI
+          </h4>
+          <ul className="text-left list-disc list-inside space-y-2">
+            <li>Trả lời đúng nhanh hơn sẽ khiến đối thủ <b>bị đóng băng 3 giây</b>.</li>
+            <li>Đội nào có điểm cao hơn sẽ thắng.</li>
+            <li>Nếu hòa điểm, đội nào có <b>thời gian hoàn thành ngắn hơn</b> sẽ thắng.</li>
+          </ul>
+        </div>
+
+        <button 
+          onClick={startGame}
+          className="mt-10 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-white font-bold py-4 px-12 rounded-full text-2xl shadow-[0_6px_0_rgb(194,65,12)] active:translate-y-2 active:shadow-none transition-all flex items-center gap-3"
+        >
+          <Play fill="currentColor" /> BẮT ĐẦU CHIẾN ĐẤU
+        </button>
+      </div>
+    );
+  }
+
+  // 2. MÀN HÌNH KẾT THÚC
+  if (gameState === 'end') {
+    return (
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4 text-white font-sans">
+        <Trophy className="text-yellow-400 w-32 h-32 mb-6 animate-bounce" />
+        <h1 className="text-6xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-600">
+          {winnerInfo?.winner} CHIẾN THẮNG!
+        </h1>
+        <p className="text-xl text-slate-400 mb-12 italic">{winnerInfo?.reason}</p>
+
+        <div className="flex gap-8 w-full max-w-4xl">
+          {/* Kết quả A */}
+          <div className="flex-1 bg-blue-900/50 p-8 rounded-2xl border-2 border-blue-500 flex flex-col items-center text-center">
+            <h2 className="text-3xl font-bold text-blue-400 mb-6">ĐỘI A</h2>
+            <div className="text-5xl font-black mb-4">{scoreA} <span className="text-2xl text-slate-400 font-normal">/ {QUESTIONS.length} điểm</span></div>
+            <div className="flex items-center gap-2 text-xl text-slate-300">
+              <Clock size={24} /> {(timeA/1000).toFixed(2)} giây
+            </div>
+          </div>
+
+          {/* Kết quả B */}
+          <div className="flex-1 bg-red-900/50 p-8 rounded-2xl border-2 border-red-500 flex flex-col items-center text-center">
+            <h2 className="text-3xl font-bold text-red-400 mb-6">ĐỘI B</h2>
+            <div className="text-5xl font-black mb-4">{scoreB} <span className="text-2xl text-slate-400 font-normal">/ {QUESTIONS.length} điểm</span></div>
+            <div className="flex items-center gap-2 text-xl text-slate-300">
+              <Clock size={24} /> {(timeB/1000).toFixed(2)} giây
+            </div>
+          </div>
+        </div>
+
+        <button 
+          onClick={() => setGameState('start')}
+          className="mt-12 bg-slate-700 hover:bg-slate-600 text-white font-bold py-4 px-10 rounded-full text-xl transition-colors flex items-center gap-3 shadow-lg"
+        >
+          <RotateCcw /> CHƠI LẠI
+        </button>
+      </div>
+    );
+  }
+
+  // 3. MÀN HÌNH CHƠI (PLAYING)
+  return (
+    <div className="min-h-screen bg-slate-900 flex flex-col overflow-hidden font-sans text-slate-100">
+      
+      {/* --- Nút điều khiển âm thanh --- */}
+      <button 
+        onClick={toggleMute} 
+        className="absolute top-4 right-4 z-50 p-3 bg-slate-800 rounded-full hover:bg-slate-700 transition-colors"
+      >
+        {isMuted ? <VolumeX className="text-slate-400" /> : <Volume2 className="text-green-400" />}
+      </button>
+
+      {/* --- KHU VỰC KÉO CO (TOP) --- */}
+      <div className="h-40 bg-slate-800 border-b-4 border-slate-950 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl z-10">
+        <h2 className="absolute top-2 text-yellow-500 font-bold uppercase tracking-widest text-sm opacity-80">Trạng thái kéo co</h2>
+        
+        <div className="w-4/5 h-4 bg-slate-700 rounded-full relative mt-4 shadow-inner">
+          {/* Vạch giữa */}
+          <div className="absolute left-1/2 top-1/2 -translate-y-1/2 w-1.5 h-10 bg-yellow-400 rounded-full z-0 shadow-[0_0_10px_rgb(250,204,21)]"></div>
+          
+          {/* Dây thừng */}
+          <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 bg-[repeating-linear-gradient(45deg,#d97706,#d97706_10px,#b45309_10px,#b45309_20px)] rounded-full"></div>
+          
+          {/* CHIBI ĐỘI A */}
+          <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 z-20">
+            <Chibi team="A" ropePos={ropePosition} />
+          </div>
+
+          {/* CHIBI ĐỘI B */}
+          <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 z-20">
+            <Chibi team="B" ropePos={ropePosition} />
+          </div>
+
+          {/* Nút thắt / Cờ (Di chuyển theo điểm) */}
+          <div 
+            className="absolute top-1/2 -translate-y-1/2 w-8 h-12 bg-red-600 rounded-sm transition-all duration-300 ease-out shadow-lg z-10 flex items-center justify-center border-2 border-white"
+            style={{ left: `calc(${ropePosition}% - 16px)` }}
+          >
+            <div className="w-1 h-full bg-white/30"></div>
+          </div>
+        </div>
+
+        {/* Điểm số hiển thị nhanh ở kéo co */}
+        <div className="absolute bottom-2 w-full px-12 flex justify-between font-bold text-2xl font-mono">
+          <span className="text-blue-400">{scoreA}</span>
+          <span className="text-red-400">{scoreB}</span>
+        </div>
+      </div>
+
+      {/* --- MÀN HÌNH CHIA ĐÔI (CÂU HỎI) --- */}
+      <div className="flex-1 flex flex-row relative">
+        {/* Vạch chia đôi màn hình */}
+        <div className="absolute left-1/2 top-0 bottom-0 w-2 bg-slate-950 z-20 shadow-2xl"></div>
+
+        {/* ================= ĐỘI A ================= */}
+        <div className="flex-1 relative bg-gradient-to-br from-slate-900 to-blue-950 p-8 flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-3xl font-black text-blue-400 drop-shadow-md">ĐỘI A</h2>
+            <div className="bg-blue-900 text-blue-200 px-4 py-1 rounded-full text-sm font-bold">
+              Câu {Math.min(qIndexA + 1, QUESTIONS.length)}/{QUESTIONS.length}
+            </div>
+          </div>
+
+          {!finishedA ? (
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="bg-slate-800/80 p-6 rounded-2xl border-l-4 border-blue-500 shadow-xl mb-8 min-h-[120px] flex items-center">
+                <p className="text-2xl leading-relaxed">{QUESTIONS[qIndexA].text}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                {QUESTIONS[qIndexA].options.map((opt, idx) => (
+                  <div key={idx} className="flex items-stretch bg-slate-800/50 rounded-xl overflow-hidden border border-slate-700/50">
+                    <div className="bg-blue-600 text-white font-mono text-2xl font-bold w-16 flex items-center justify-center shrink-0 border-r border-slate-900/50">
+                      {KEYS_A[idx]}
+                    </div>
+                    <div className="p-4 flex-1 text-xl flex items-center">{opt}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center opacity-50">
+              <Clock size={64} className="mb-4 text-blue-400" />
+              <h3 className="text-3xl font-bold text-blue-300">ĐÃ HOÀN THÀNH</h3>
+              <p className="text-xl mt-2">Đang đợi đối thủ...</p>
+            </div>
+          )}
+
+          {/* OVERLAY ĐÓNG BĂNG A */}
+          {isFrozenA && !finishedA && (
+            <div className="absolute inset-0 bg-blue-500/20 backdrop-blur-sm z-30 flex items-center justify-center rounded-r-3xl border-4 border-blue-400">
+              <div className="bg-slate-900/90 p-8 rounded-3xl text-center transform scale-110 shadow-2xl border border-blue-500/50">
+                <div className="text-blue-400 mb-4 flex justify-center animate-pulse">
+                  <div className="w-20 h-20 rounded-full border-4 border-t-blue-400 border-r-blue-400 border-b-transparent border-l-transparent animate-spin"></div>
+                </div>
+                <h2 className="text-4xl font-black text-white mb-2">BỊ ĐÓNG BĂNG!</h2>
+                <p className="text-xl text-blue-200">Đối thủ vừa trả lời đúng.</p>
+                <p className="text-lg text-slate-400 mt-2">Chờ 3 giây...</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+
+        {/* ================= ĐỘI B ================= */}
+        <div className="flex-1 relative bg-gradient-to-bl from-slate-900 to-red-950 p-8 flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-3xl font-black text-red-400 drop-shadow-md">ĐỘI B</h2>
+            <div className="bg-red-900 text-red-200 px-4 py-1 rounded-full text-sm font-bold">
+              Câu {Math.min(qIndexB + 1, QUESTIONS.length)}/{QUESTIONS.length}
+            </div>
+          </div>
+
+          {!finishedB ? (
+             <div className="flex-1 flex flex-col justify-center">
+             <div className="bg-slate-800/80 p-6 rounded-2xl border-l-4 border-red-500 shadow-xl mb-8 min-h-[120px] flex items-center">
+               <p className="text-2xl leading-relaxed">{QUESTIONS[qIndexB].text}</p>
+             </div>
+
+             <div className="grid grid-cols-1 gap-4">
+               {QUESTIONS[qIndexB].options.map((opt, idx) => (
+                 <div key={idx} className="flex items-stretch bg-slate-800/50 rounded-xl overflow-hidden border border-slate-700/50">
+                   <div className="bg-red-600 text-white font-mono text-2xl font-bold w-16 flex items-center justify-center shrink-0 border-r border-slate-900/50">
+                     {KEYS_B[idx]}
+                   </div>
+                   <div className="p-4 flex-1 text-xl flex items-center">{opt}</div>
+                 </div>
+               ))}
+             </div>
+           </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center opacity-50">
+              <Clock size={64} className="mb-4 text-red-400" />
+              <h3 className="text-3xl font-bold text-red-300">ĐÃ HOÀN THÀNH</h3>
+              <p className="text-xl mt-2">Đang đợi đối thủ...</p>
+            </div>
+          )}
+
+          {/* OVERLAY ĐÓNG BĂNG B */}
+          {isFrozenB && !finishedB && (
+            <div className="absolute inset-0 bg-red-500/20 backdrop-blur-sm z-30 flex items-center justify-center rounded-l-3xl border-4 border-red-400">
+              <div className="bg-slate-900/90 p-8 rounded-3xl text-center transform scale-110 shadow-2xl border border-red-500/50">
+                <div className="text-red-400 mb-4 flex justify-center animate-pulse">
+                   <div className="w-20 h-20 rounded-full border-4 border-t-red-400 border-r-red-400 border-b-transparent border-l-transparent animate-spin"></div>
+                </div>
+                <h2 className="text-4xl font-black text-white mb-2">BỊ ĐÓNG BĂNG!</h2>
+                <p className="text-xl text-red-200">Đối thủ vừa trả lời đúng.</p>
+                <p className="text-lg text-slate-400 mt-2">Chờ 3 giây...</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+}
